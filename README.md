@@ -6,7 +6,11 @@ Mithila Voice is a voice-first AI conversation platform designed to make artific
 
 **Talk naturally. Learn freely. Connect through your language.**
 
-\<p align="center">   \<a href="[https://mithila-voice.vercel.app](https://mithila-voice.vercel.app)">Live Application\</a> ·   \<a href="[https://github.com/ihrithikchoudhary/Mithila-Voice/issues](https://github.com/ihrithikchoudhary/Mithila-Voice/issues)">Report an Issue\</a> \</p>
+<p align="center">
+  <a href="https://mithila-voice.vercel.app">Live Application</a>
+  ·
+  <a href="https://github.com/ihrithikchoudhary/Mithila-Voice/issues">Report an Issue</a>
+</p>
 
 ---
 
@@ -280,8 +284,10 @@ Developer and creator of Mithila Voice.
 
 ---
 
-\<p align="center">
-&#x20; \<strong>Built with ❤️ for Mithila.\</strong>
-&#x20; \<br />
-&#x20; \<sub>Technology should speak every language.\</sub>
-\</p>
+<div align="center">
+
+**Built with ❤️ for Mithila.**
+
+*Technology should speak every language.*
+
+</div>

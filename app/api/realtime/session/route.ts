@@ -8,7 +8,7 @@ const labels: Record<string, string> = { mai: "Maithili", hi: "Hindi", en: "Engl
 
 export async function POST(request: NextRequest) {
   const key = process.env.OPENAI_API_KEY;
-  if (!key) return NextResponse.json({ error: "Voice service is not configured yet. Add OPENAI_API_KEY on the server." }, { status: 503 });
+  if (!key) return NextResponse.json({ error: "Voice is temporarily unavailable. Please try again later." }, { status: 503 });
   const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Invalid voice session settings." }, { status: 400 });
   // Per-instance emergency throttle. Use a shared store and authenticated identity before multi-instance production deployment.
@@ -28,10 +28,10 @@ export async function POST(request: NextRequest) {
     });
     if (!upstream.ok) {
       const status = upstream.status;
-      return NextResponse.json({ error: status === 401 ? "The voice service credentials were rejected." : status === 429 ? "Voice service is busy. Please try again shortly." : "Could not start a voice session. Please try again." }, { status: status === 401 ? 502 : status === 429 ? 503 : 502 });
+      return NextResponse.json({ error: status === 429 ? "You may have reached today’s voice limit. Please try again later." : "We couldn’t start your conversation. Please check your internet connection and try again." }, { status: status === 429 ? 503 : 502 });
     }
     const data = await upstream.json();
     if (!data.value || typeof data.value !== "string") return NextResponse.json({ error: "Voice service returned an invalid session credential." }, { status: 502 });
     return NextResponse.json({ clientSecret: data.value, expiresAt: data.expires_at }, { headers: { "Cache-Control": "no-store" } });
-  } catch { return NextResponse.json({ error: "Voice service is temporarily unreachable." }, { status: 502 }); }
+  } catch { return NextResponse.json({ error: "We couldn’t connect. Please check your internet connection and try again." }, { status: 502 }); }
 }

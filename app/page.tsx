@@ -1,6 +1,31 @@
 import Link from "next/link";
-import { ArrowUpRight, AudioLines, ShieldCheck, Sparkles } from "lucide-react";
+import { AudioLines, ShieldCheck, Sparkles } from "lucide-react";
 import SiteHeader from "../components/site-header";
+
+const footerLinks = [
+  ["About", "/about"],
+  ["Contact", "/contact"], ["Privacy", "/privacy"], ["Terms", "/terms"],
+] as const;
+
 export default function Home() {
-  return <main className="app-shell"><div className="ambient"/><SiteHeader backHref="/voice" backLabel={<>Open voice <ArrowUpRight size={13} style={{verticalAlign:"-2px",marginLeft:3}}/></>}/><section className="main" style={{justifyContent:"center",paddingBottom:90}}><p className="eyebrow">A more natural way to connect</p><h1 className="headline">Your Voice.<br/><em>Your AI.</em></h1><p className="subhead">Have natural conversations with AI in your language.<br/><span className="devanagari">अपन भाषामे AI सं सहज बातचीत करू।</span></p><Link href="/voice" className="mic-button" style={{width:64,height:64,marginTop:37,textDecoration:"none"}} aria-label="Start talking"><AudioLines size={25}/></Link><div style={{fontSize:12,color:"#766f69",marginTop:14}}>Start talking</div><div style={{display:"flex",gap:23,marginTop:57,flexWrap:"wrap",justifyContent:"center",fontSize:11,color:"#938c84"}}><span><Sparkles size={13} style={{verticalAlign:"-3px",marginRight:6,color:"#da8a69"}}/>Maithili · Hindi · English · Bhojpuri</span><span><ShieldCheck size={13} style={{verticalAlign:"-3px",marginRight:6,color:"#88a18c"}}/>No raw audio stored</span></div><div style={{fontSize:12,color:"#a29b94",maxWidth:440,lineHeight:1.7,marginTop:30}}>Speak naturally, even while your assistant is replying. Just start talking to interrupt and continue the conversation.</div></section><footer style={{position:"absolute",bottom:"max(16px,env(safe-area-inset-bottom))",width:"100%",textAlign:"center",fontSize:10,color:"#b0aaa3"}}>Made for conversations that feel like your own.</footer></main>
+  return <main className="app-shell landing-shell">
+    <div className="ambient"/>
+    <SiteHeader/>
+    <section className="main landing-main">
+      <p className="eyebrow">A more natural way to connect</p>
+      <h1 className="headline">Your Voice.<br/><em>Your AI.</em></h1>
+      <p className="subhead">Have natural conversations with AI in your language.<br/><span className="devanagari">अपन भाषामे AI सं सहज बातचीत करू।</span></p>
+      <img className="landing-pranam" src="/pranam.png" alt="" aria-hidden="true" />
+      <Link href="/voice" className="landing-cta"><AudioLines size={20}/><span>Let’s Talk</span></Link>
+      <div className="landing-highlights">
+        <span><Sparkles size={14}/>Maithili · Hindi · English · Bhojpuri</span>
+        <span><ShieldCheck size={14}/>No raw audio stored</span>
+      </div>
+      <p className="landing-description">Speak naturally, even while your assistant is replying. Just start talking to interrupt and continue the conversation.</p>
+    </section>
+    <footer className="site-footer">
+      <nav aria-label="Footer navigation">{footerLinks.map(([label,href])=><Link key={href} href={href}>{label}</Link>)}</nav>
+      <span>Made for conversations that feel like your own.</span>
+    </footer>
+  </main>;
 }

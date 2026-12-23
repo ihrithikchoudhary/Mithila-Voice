@@ -73,11 +73,11 @@ export default function VoiceApp(){
         if(ev.type==="conversation.item.input_audio_transcription.completed"||ev.type==="response.output_audio_transcript.done"||ev.type==="response.output_audio_transcription.done"||ev.type==="response.output_text.done"){
           const value=String(ev.transcript??ev.text??"");if(value){const isUser=String(ev.type).includes("input_audio");setConversationText(`${textRef.current}${textRef.current?"\n":""}${isUser?"You: ":"Mithila: "}${value}`)}
         }
-        if(ev.type==="error"){const err=(ev.error as {message?:string})?.message;setPhase("error");setNotice(err||"The voice session encountered an error.")}
+        if(ev.type==="error"){setPhase("error");setNotice("Something interrupted the conversation. Please check your internet connection and try again.")}
       };
       const offer=await pc.createOffer();await pc.setLocalDescription(offer);
       const answer=await fetch("https://api.openai.com/v1/realtime/calls",{method:"POST",headers:{Authorization:`Bearer ${session.clientSecret}`,"Content-Type":"application/sdp"},body:offer.sdp});
-      if(!answer.ok)throw new Error(answer.status===401?"Voice session expired. Please try again.":"Could not connect to the voice service.");
+      if(!answer.ok)throw new Error(answer.status===429?"You may have reached today’s voice limit. Please try again later.":"We couldn’t connect. Please check your internet connection and try again.");
       await pc.setRemoteDescription({type:"answer",sdp:await answer.text()});
       await new Promise<void>((resolve,reject)=>{const timeout=setTimeout(()=>reject(new Error("Voice connection timed out. Please try again.")),12000);dc.onopen=()=>{clearTimeout(timeout);resolve()};dc.onerror=()=>{clearTimeout(timeout);reject(new Error("Could not open the voice event channel."))};if(dc.readyState==="open"){clearTimeout(timeout);resolve()}});
       setPhase("listening");

@@ -1,0 +1,107 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum AccountStatus {
+  ACTIVE
+  SUSPENDED
+  DELETED
+}
+
+enum ConversationStatus {
+  ACTIVE
+  COMPLETED
+  INTERRUPTED
+}
+
+enum TranscriptRole {
+  USER
+  ASSISTANT
+}
+
+enum AdminRole {
+  ADMIN
+  SUPPORT
+}
+
+model User {
+  id                String           @id @default(cuid())
+  email             String           @unique
+  name              String?
+  authProviderId    String           @unique
+  preferredLanguage String           @default("mai")
+  status            AccountStatus    @default(ACTIVE)
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+  conversations     Conversation[]
+  preference        UserPreference?
+  usage             UsageRecord[]
+  admin             AdminAccount?
+
+  @@index([status, createdAt])
+}
+
+model Conversation {
+  id        String             @id @default(cuid())
+  userId    String
+  title     String?
+  language  String
+  status    ConversationStatus @default(ACTIVE)
+  startedAt DateTime           @default(now())
+  endedAt   DateTime?
+  duration  Int?
+  user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transcript Transcript[]
+  usage     UsageRecord[]
+
+  @@index([userId, startedAt])
+  @@index([status, startedAt])
+}
+
+model Transcript {
+  id             String         @id @default(cuid())
+  conversationId String
+  role           TranscriptRole
+  content        String
+  timestamp      DateTime       @default(now())
+  conversation   Conversation   @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, timestamp])
+}
+
+model UsageRecord {
+  id             String       @id @default(cuid())
+  userId         String
+  conversationId String?
+  inputUsage     Int          @default(0)
+  outputUsage    Int          @default(0)
+  estimatedCost  Decimal      @default(0) @db.Decimal(12, 6)
+  createdAt      DateTime     @default(now())
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  conversation   Conversation? @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([createdAt])
+}
+
+model UserPreference {
+  id                String  @id @default(cuid())
+  userId            String  @unique
+  preferredVoice    String  @default("alloy")
+  preferredLanguage String  @default("mai")
+  saveTranscripts   Boolean @default(false)
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model AdminAccount {
+  id        String    @id @default(cuid())
+  userId    String    @unique
+  role      AdminRole @default(SUPPORT)
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}

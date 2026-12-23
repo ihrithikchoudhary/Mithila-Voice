@@ -69,7 +69,26 @@
 .landing-description{color:#625c56}
 .site-footer{color:#716961}
 .site-footer a{color:#655d56}
+.main .select-row{display:none}
+.main:not(.landing-main):before{content:"";position:absolute;z-index:1;top:calc(clamp(12px,4vh,36px) + 34px);left:50%;transform:translateX(-50%);width:46px;height:46px;background:url("/pranam.png") center/contain no-repeat;pointer-events:none}
+.main:not(.landing-main) .headline{margin-top:42px}
+.main:not(.landing-main) .utterance{order:1;position:absolute;top:50%;left:20px;right:20px;transform:translateY(-50%);margin:0 auto;text-align:center}
+.main:not(.landing-main) .utterance:empty:after{content:"Your conversation will appear here";white-space:normal;color:#92877e}
+.main:not(.landing-main):has(.status-dot.connecting) .utterance:empty:after{content:"Starting your conversation…"}
+.main:not(.landing-main):has(.status-dot.listening) .utterance:empty:after{content:"I’m listening…"}
+.main:not(.landing-main):has(.status-dot.thinking) .utterance:empty:after{content:"Thinking about your question…"}
+.main:not(.landing-main):has(.status-dot.speaking) .utterance:empty:after{content:"Mithila is speaking…"}
+.main:not(.landing-main) .wave-wrap{order:2;height:clamp(78px,12vh,120px);margin:auto auto 0}
+.main:not(.landing-main) .status-pill{order:3;margin-bottom:10px}
+.main:not(.landing-main) .controls{order:4;margin-top:0;padding-top:8px}
+.main:not(.landing-main) .control-caption{order:5}
+.main:not(.landing-main) .mobile-hint{order:6}
+.main:not(.landing-main) .privacy-note{order:7}
 @media(max-width:640px){
+  .main:not(.landing-main):before{top:calc(clamp(48px,10vh,76px) + 27px);width:42px;height:42px}
+  .main:not(.landing-main) .headline{margin-top:38px}
+  .main:not(.landing-main) .wave-wrap{height:76px}
+  .main:not(.landing-main) .controls{padding-top:4px}
   .landing-shell:before{height:min(82vw,340px);aspect-ratio:auto;background-size:100% 100%,230% auto;background-position:center bottom,center bottom}
   .landing-main{justify-content:flex-start;min-height:calc(100svh - 150px);padding-top:18px}
   .landing-main:before{top:8px;transform:translateX(-50%);height:min(430px,calc(100% - 16px));border-radius:24px}

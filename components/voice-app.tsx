@@ -25,7 +25,7 @@ function Waveform({ phase, inputAnalyser, outputAnalyser }: { phase: Phase; inpu
       ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,rect.width,rect.height);
       const w=rect.width,h=rect.height,mid=h/2,st=phaseRef.current,an=st==="speaking"?outputRef.current:inputRef.current;
       let activity=0; if(an && (st==="listening"||st==="speaking")){an.getByteFrequencyData(bins);activity=bins.reduce((a,b)=>a+b,0)/(bins.length*255)}
-      const gain=st==="idle"?0.09:st==="connecting"||st==="thinking"?0.16:Math.max(.12,activity*1.55);
+      const gain=st==="idle"?0.1:st==="connecting"||st==="thinking"?0.24:Math.max(.18,activity*2.4);
       const grad=ctx.createLinearGradient(0,0,w,0);grad.addColorStop(0,"#e58c6c");grad.addColorStop(.5,"#e96f51");grad.addColorStop(1,"#d85a4a");
       for(let layer=0;layer<6;layer++){
         ctx.beginPath(); const amp=(9+layer*2.4)*gain*(1+layer*.12); const speed=.018+layer*.002; const offset=layer*.85;
@@ -43,7 +43,7 @@ export default function VoiceApp(){
   const {user}=useAuth();
   const [phase,setPhase]=useState<Phase>("idle"); const [language,setLanguage]=useState<Language>("mai"); const [voice,setVoice]=useState("alloy");
   const [text,setText]=useState(""); const [notice,setNotice]=useState(""); const [inputAnalyser,setInputAnalyser]=useState<AnalyserNode|null>(null); const [outputAnalyser,setOutputAnalyser]=useState<AnalyserNode|null>(null);
-  const pcRef=useRef<RTCPeerConnection|null>(null); const streamRef=useRef<MediaStream|null>(null); const channelRef=useRef<RTCDataChannel|null>(null); const audioRef=useRef<HTMLAudioElement|null>(null); const audioCtxRef=useRef<AudioContext|null>(null); const analyserRef=useRef<AnalyserNode|null>(null); const textRef=useRef(""); const startedAtRef=useRef(0); const phaseRef=useRef(phase); phaseRef.current=phase;
+  const pcRef=useRef<RTCPeerConnection|null>(null); const streamRef=useRef<MediaStream|null>(null); const channelRef=useRef<RTCDataChannel|null>(null); const audioRef=useRef<HTMLAudioElement|null>(null); const audioCtxRef=useRef<AudioContext|null>(null); const analyserRef=useRef<AnalyserNode|null>(null); const textRef=useRef(""); const liveLineRef=useRef(""); const startedAtRef=useRef(0); const phaseRef=useRef(phase); phaseRef.current=phase;
   const setConversationText=(next:string)=>{textRef.current=next;setText(next)};
   const cleanup=useCallback(()=>{channelRef.current?.close();channelRef.current=null;pcRef.current?.close();pcRef.current=null;streamRef.current?.getTracks().forEach(t=>t.stop());streamRef.current=null;if(audioRef.current){audioRef.current.pause();audioRef.current.srcObject=null}void audioCtxRef.current?.close();audioCtxRef.current=null;analyserRef.current=null;setInputAnalyser(null);setOutputAnalyser(null)},[]);
   useEffect(()=>()=>cleanup(),[cleanup]);
@@ -55,8 +55,6 @@ export default function VoiceApp(){
     setPhase("connecting");setNotice("");setConversationText("");startedAtRef.current=Date.now();
     try{
       if(!navigator.mediaDevices?.getUserMedia||!window.RTCPeerConnection)throw new Error("Your browser does not support voice conversations. Try a recent version of Safari, Chrome, or Firefox.");
-      const response=await fetch("/api/realtime/session",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({language,voice})});
-      const session=await response.json();if(!response.ok)throw new Error(session.error||"Could not start voice session.");
       const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});streamRef.current=stream;
       const pc=new RTCPeerConnection();pcRef.current=pc;for(const track of stream.getTracks())pc.addTrack(track,stream);
       const remote=new MediaStream();const audio=new Audio();audio.autoplay=true;audio.srcObject=remote;audioRef.current=audio;
@@ -65,19 +63,22 @@ export default function VoiceApp(){
       try{const ac=new AudioContext();audioCtxRef.current=ac;const source=ac.createMediaStreamSource(stream);const node=ac.createAnalyser();node.fftSize=256;source.connect(node);analyserRef.current=node;setInputAnalyser(node)}catch{}
       const dc=pc.createDataChannel("oai-events");channelRef.current=dc;
       dc.onmessage=e=>{let ev:Record<string,unknown>;try{ev=JSON.parse(e.data)}catch{return}
-        if(ev.type==="input_audio_buffer.speech_started"){setPhase("listening");return}
+        if(ev.type==="input_audio_buffer.speech_started"){liveLineRef.current="";setPhase("listening");return}
         if(ev.type==="input_audio_buffer.speech_stopped"){setPhase("thinking");return}
-        if(ev.type==="response.created"){setPhase("thinking");return}
+        if(ev.type==="response.created"){liveLineRef.current="";setPhase("thinking");return}
         if(ev.type==="output_audio_buffer.started"){setPhase("speaking");return}
         if(ev.type==="output_audio_buffer.stopped"||ev.type==="response.done"){if(phaseRef.current!=="error")setPhase("listening");return}
+        if(ev.type==="conversation.item.input_audio_transcription.delta"||ev.type==="response.output_audio_transcript.delta"||ev.type==="response.output_audio_transcription.delta"||ev.type==="response.output_text.delta"){
+          const delta=String(ev.delta??"");if(delta){const isUser=String(ev.type).includes("input_audio");if(!liveLineRef.current)liveLineRef.current=`${textRef.current?"\n":""}${isUser?"You: ":"Mithila: "}`;liveLineRef.current+=delta;setText(`${textRef.current}${liveLineRef.current}`)}return;
+        }
         if(ev.type==="conversation.item.input_audio_transcription.completed"||ev.type==="response.output_audio_transcript.done"||ev.type==="response.output_audio_transcription.done"||ev.type==="response.output_text.done"){
-          const value=String(ev.transcript??ev.text??"");if(value){const isUser=String(ev.type).includes("input_audio");setConversationText(`${textRef.current}${textRef.current?"\n":""}${isUser?"You: ":"Mithila: "}${value}`)}
+          const value=String(ev.transcript??ev.text??"");if(value){const isUser=String(ev.type).includes("input_audio");setConversationText(`${textRef.current}${textRef.current?"\n":""}${isUser?"You: ":"Mithila: "}${value}`);liveLineRef.current=""}
         }
         if(ev.type==="error"){setPhase("error");setNotice("Something interrupted the conversation. Please check your internet connection and try again.")}
       };
       const offer=await pc.createOffer();await pc.setLocalDescription(offer);
-      const answer=await fetch("https://api.openai.com/v1/realtime/calls",{method:"POST",headers:{Authorization:`Bearer ${session.clientSecret}`,"Content-Type":"application/sdp"},body:offer.sdp});
-      if(!answer.ok)throw new Error(answer.status===429?"You may have reached today’s voice limit. Please try again later.":"We couldn’t connect. Please check your internet connection and try again.");
+      const answer=await fetch("/api/realtime/session",{method:"POST",headers:{"Content-Type":"application/sdp"},body:offer.sdp});
+      if(!answer.ok){const error=await answer.json().catch(()=>null);throw new Error(error?.error||(answer.status===429?"You may have reached today’s voice limit. Please try again later.":"We couldn’t connect. Please check your internet connection and try again."))}
       await pc.setRemoteDescription({type:"answer",sdp:await answer.text()});
       await new Promise<void>((resolve,reject)=>{const timeout=setTimeout(()=>reject(new Error("Voice connection timed out. Please try again.")),12000);dc.onopen=()=>{clearTimeout(timeout);resolve()};dc.onerror=()=>{clearTimeout(timeout);reject(new Error("Could not open the voice event channel."))};if(dc.readyState==="open"){clearTimeout(timeout);resolve()}});
       setPhase("listening");
